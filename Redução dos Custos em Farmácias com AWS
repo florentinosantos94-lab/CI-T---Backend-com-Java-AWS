@@ -1,0 +1,104 @@
+farmacia-ficticia/
+│
+├── frontend/                       
+│   ├── public/                      
+│   │   ├── index.html               # HTML principal
+│   │   └── styles.css               # CSS para estilo
+│   │
+│   ├── src/                         
+│   │   ├── components/              # Componentes React
+│   │   │   ├── ProductList.js       
+│   │   │   ├── ProductItem.js       
+│   │   │   ├── UserForm.js          
+│   │   │   └── OrderSummary.js      
+│   │   │
+│   │   ├── App.js                   # Componente principal
+│   │   ├── api.js                   # Funções para chamadas de API
+│   │   └── index.js                 # Ponto de entrada
+│   │
+│   └── package.json                 # Dependências do frontend
+│
+├── backend/
+│   ├── src/
+│   │   ├── controllers/             # Controladores de rotas
+│   │   │   ├── productController.js  
+│   │   │   ├── userController.js     
+│   │   │   └── orderController.js    
+│   │   │
+│   │   ├── models/                  # Modelos de dados
+│   │   │   ├── Product.js            
+│   │   │   ├── User.js               
+│   │   │   └── Order.js              
+│   │   │
+│   │   ├── routes/                  # Rotas da API
+│   │   │   ├── productRoutes.js      
+│   │   │   ├── userRoutes.js         
+│   │   │   └── orderRoutes.js        
+│   │   │
+│   │   ├── config.js                # Configurações (DB, AWS)
+│   │   ├── server.js                # Ponto de entrada da API
+│   │   └── package.json             # Dependências do backend
+│   │
+│   └── aws-configuration/           # Configurações específicas da AWS
+│       ├── cloudformation.yml        # Template para CloudFormation
+│       └── policies.json             # Políticas IAM
+│
+└── README.md                        # Documentação do projeto
+const express = require('express');
+const mongoose = require('mongoose');
+const productRoutes = require('./routes/productRoutes');
+const userRoutes = require('./routes/userRoutes');
+const orderRoutes = require('./routes/orderRoutes');
+
+const app = express();
+app.use(express.json());
+
+mongoose.connect('YOUR_MONGODB_CONNECTION_STRING', { 
+    useNewUrlParser: true, 
+    useUnifiedTopology: true 
+});
+
+app.use('/api/products', productRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/orders', orderRoutes);
+
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+import axios from 'axios';
+
+const API_BASE_URL = 'https://your-api-url.amazonaws.com/api';
+
+export const fetchProducts = async () => {
+    const response = await axios.get(`${API_BASE_URL}/products`);
+    return response.data;
+};
+
+export const createUser = async (userData) => {
+    const response = await axios.post(`${API_BASE_URL}/users`, userData);
+    return response.data;
+};
+
+export const createOrder = async (orderData) => {
+    const response = await axios.post(`${API_BASE_URL}/orders`, orderData);
+    return response.data;
+};
+AWSTemplateFormatVersion: '2010-09-09'
+Resources:
+  MyDynamoDBTable:
+    Type: "AWS::DynamoDB::Table"
+    Properties: 
+      TableName: "Products"
+      AttributeDefinitions:
+        - AttributeName: "ProductId"
+          AttributeType: "S"
+      KeySchema:
+        - AttributeName: "ProductId"
+          KeyType: "HASH"
+      ProvisionedThroughput:
+        ReadCapacityUnits: 5
+        WriteCapacityUnits: 5
+
+  MyApi:
+    Type: "AWS::ApiGateway::RestApi"
+    Properties:
+      Name: "FarmaciaAPI"
